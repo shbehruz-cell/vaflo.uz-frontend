@@ -8,7 +8,20 @@ import { NextRequest, NextResponse } from "next/server"
  * `style-src 'unsafe-inline'`: Tailwind/recharts/sidebar inline `style=` atributlardan foydalanadi;
  * style orqali hujum yuzasi juda kichik, skriptlar esa qat’iy (nonce + strict-dynamic).
  */
+/** Lokal ishlash manzillari — ularda hech qachon yo‘naltirilmaydi. */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/
+
 export function proxy(request: NextRequest) {
+  // Sayt asosiy HTTPS domendan boshqa manzil orqali (masalan http://IP:3000) ochilsa — domenga yo‘naltiramiz.
+  // HTTP sahifada brauzer xavfsiz (Secure) sessiya cookie’sini saqlamaydi: aks holda har yangilashda login’ga qaytadi.
+  // nginx domen orqali kelgan so‘rovni `Host: <domen>` bilan uzatadi, shuning uchun yo‘naltirish aylanib qolmaydi.
+  const canonical = process.env.CANONICAL_HOST
+  const host = request.headers.get("host") ?? ""
+  if (canonical && host && host !== canonical && !LOCAL_HOST.test(host)) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${canonical}`)
+    return NextResponse.redirect(url, 308)
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const isDev = process.env.NODE_ENV === "development"
   const csp = [

@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
   basePath: BASE_PATH,
   // Server versiyasini oshkor qilmaslik
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_BASE_PATH: BASE_PATH ?? "" },
+  // CANONICAL_HOST build vaqtida kodga yoziladi (src/proxy.ts dagi HTTPS domenga yo‘naltirish uchun)
+  env: { NEXT_PUBLIC_BASE_PATH: BASE_PATH ?? "", CANONICAL_HOST: process.env.CANONICAL_HOST ?? "" },
   // `npm run dev` ni bir xil Wi-Fi dagi telefon/planshetdan ochish uchun (IP o‘zgarsa yangilang)
   allowedDevOrigins: ["10.10.2.58", "192.168.0.107"],
   turbopack: {

@@ -37,7 +37,9 @@ jobs:
             git reset --hard origin/main
 
             npm ci --no-audit --no-fund
-            BACKEND_URL=http://127.0.0.1:4000 NEXT_TELEMETRY_DISABLED=1 npm run build
+            # CANONICAL_HOST: sayt boshqa manzil (masalan http://IP:3000) orqali ochilsa shu HTTPS domenga yo‘naltiriladi —
+            # aks holda brauzer xavfsiz sessiya cookie’sini saqlamaydi va har yangilashda login’ga qaytadi.
+            CANONICAL_HOST=talaba14.auto-message.uz BACKEND_URL=http://127.0.0.1:4000 NEXT_TELEMETRY_DISABLED=1 npm run build
 
             pm2 restart frontend --update-env
 
