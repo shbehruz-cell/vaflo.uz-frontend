@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react"
+import { Maximize2, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -25,6 +25,82 @@ export interface CartActions {
   clear: () => void
 }
 
+/** Miqdorni +1/−1 ga o‘zgartirish; 0 ga tushsa — savatdan olib tashlanadi. */
+function stepQty(l: CartLine, delta: number, actions: CartActions) {
+  const cur = Number(l.qty || 0)
+  const next = Math.max(0, Math.round((cur + delta) * 1000) / 1000)
+  if (next <= 0) return actions.remove(l.product.id)
+  actions.setQty(l.product.id, String(next))
+}
+
+/**
+ * Savatdagi bitta qator: nom, narx, summa va miqdor (−/+). `size="lg"` — to‘liq ekranli savat uchun
+ * katta tugmalar (planshetda barmoq bilan bosish qulay).
+ */
+export function CartLineRow({ line: l, actions, size = "md", className }: { line: CartLine; actions: CartActions; size?: "md" | "lg"; className?: string }) {
+  const m = lineMath(l)
+  const stock = l.product.qty != null ? Number(l.product.qty) : null
+  const over = stock != null && Number(l.qty || 0) > stock
+  const last = Number(l.qty || 0) <= 1
+  const lg = size === "lg"
+  const btn = lg ? "size-12" : "size-10 lg:size-8"
+  return (
+    <li className={cn(lg ? "px-4 py-3.5" : "px-3 py-2.5", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className={cn("line-clamp-2 min-w-0 leading-snug font-medium", lg ? "text-base" : "text-sm")}>{l.product.name}</div>
+        <div className={cn("shrink-0 pt-px font-semibold tabular-nums", lg ? "text-base" : "text-sm")}>{formatMoney(som(m.gross))}</div>
+      </div>
+
+      <div className={cn("flex items-center justify-between gap-2", lg ? "mt-2.5" : "mt-1.5")}>
+        <div className={cn("min-w-0 tabular-nums", lg ? "text-sm" : "text-xs")}>
+          <div className="truncate text-muted-foreground">
+            {formatMoney(l.product.salePrice)} / {UNIT_LABELS[l.product.unit]}
+          </div>
+          {over && (
+            <div className="truncate font-medium text-amber-700 dark:text-amber-300">
+              Omborda {formatQty(stock)} {UNIT_LABELS[l.product.unit]}
+            </div>
+          )}
+        </div>
+        {/* Miqdor: 1 da "−" o‘rnida savatdan olib tashlash */}
+        <div className="flex shrink-0 items-center rounded-xl border bg-background">
+          <button
+            type="button"
+            aria-label={last ? `${l.product.name} ni olib tashlash` : "Kamaytirish"}
+            onClick={() => stepQty(l, -1, actions)}
+            className={cn(
+              "flex items-center justify-center rounded-l-xl outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+              btn,
+              last ? "text-destructive" : "text-foreground",
+            )}
+          >
+            {last ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
+          </button>
+          <input
+            inputMode={isIntegerUnit(l.product.unit) ? "numeric" : "decimal"}
+            aria-label={`${l.product.name}: miqdor`}
+            className={cn(
+              "border-x bg-transparent text-center font-semibold tabular-nums outline-none focus-visible:bg-muted/50",
+              lg ? "h-12 w-16 text-base" : "h-10 w-12 text-sm lg:h-8",
+            )}
+            value={l.qty}
+            onChange={(e) => actions.setQty(l.product.id, sanitizeQty(e.target.value, l.product.unit))}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          <button
+            type="button"
+            aria-label="Ko‘paytirish"
+            onClick={() => stepQty(l, 1, actions)}
+            className={cn("flex items-center justify-center rounded-r-xl text-foreground outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring", btn)}
+          >
+            <Plus className="size-4" />
+          </button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
 export function CartPanel({
   lines,
   actions,
@@ -32,6 +108,7 @@ export function CartPanel({
   onCustomer,
   onPay,
   onClose,
+  onExpand,
 }: {
   lines: CartLine[]
   actions: CartActions
@@ -40,16 +117,11 @@ export function CartPanel({
   onPay: () => void
   /** Mobil pastki oynada: yopish tugmasi sarlavha qatoriga qo‘shiladi (tozalash bilan yopishib qolmasligi uchun). */
   onClose?: () => void
+  /** Planshet/kompyuter: savatni butun ekranda ochish (ko‘p mahsulot bo‘lganda miqdorlarni qulay tahrirlash). */
+  onExpand?: () => void
 }) {
   const [confirmClear, setConfirmClear] = useState(false)
   const totals = cartMath(lines)
-
-  const step = (l: CartLine, delta: number) => {
-    const cur = Number(l.qty || 0)
-    const next = Math.max(0, Math.round((cur + delta) * 1000) / 1000)
-    if (next <= 0) return actions.remove(l.product.id)
-    actions.setQty(l.product.id, String(next))
-  }
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
@@ -62,14 +134,20 @@ export function CartPanel({
           )}
         </h2>
         <div className="flex items-center gap-1">
+          {lines.length > 0 && onExpand && (
+            <Button variant="outline" size="sm" className="h-10 lg:h-9" onClick={onExpand} aria-label="Savatni to‘liq ekranda ochish">
+              <Maximize2 /> To‘liq ko‘rish
+            </Button>
+          )}
           {lines.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
               className="h-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive lg:h-8"
               onClick={() => setConfirmClear(true)}
+              aria-label="Savatni tozalash"
             >
-              <Trash2 /> Tozalash
+              <Trash2 /> <span className={cn(onExpand && "hidden xl:inline")}>Tozalash</span>
             </Button>
           )}
           {onClose && (
@@ -91,63 +169,9 @@ export function CartPanel({
           </div>
         ) : (
           <ul className="divide-y rounded-xl border bg-card">
-            {lines.map((l) => {
-              const m = lineMath(l)
-              const stock = l.product.qty != null ? Number(l.product.qty) : null
-              const over = stock != null && Number(l.qty || 0) > stock
-              const last = Number(l.qty || 0) <= 1
-              return (
-                <li key={l.product.id} className="px-3 py-2.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="line-clamp-2 min-w-0 text-sm leading-snug font-medium">{l.product.name}</div>
-                    <div className="shrink-0 pt-px text-sm font-semibold tabular-nums">{formatMoney(som(m.gross))}</div>
-                  </div>
-
-                  <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0 text-xs tabular-nums">
-                      <div className="truncate text-muted-foreground">
-                        {formatMoney(l.product.salePrice)} / {UNIT_LABELS[l.product.unit]}
-                      </div>
-                      {over && (
-                        <div className="truncate font-medium text-amber-700 dark:text-amber-300">
-                          Omborda {formatQty(stock)} {UNIT_LABELS[l.product.unit]}
-                        </div>
-                      )}
-                    </div>
-                    {/* Miqdor: 1 da "−" o‘rnida savatdan olib tashlash */}
-                    <div className="flex shrink-0 items-center rounded-xl border bg-background">
-                      <button
-                        type="button"
-                        aria-label={last ? `${l.product.name} ni olib tashlash` : "Kamaytirish"}
-                        onClick={() => step(l, -1)}
-                        className={cn(
-                          "flex size-10 items-center justify-center rounded-l-xl outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring lg:size-8",
-                          last ? "text-destructive" : "text-foreground",
-                        )}
-                      >
-                        {last ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
-                      </button>
-                      <input
-                        inputMode={isIntegerUnit(l.product.unit) ? "numeric" : "decimal"}
-                        aria-label={`${l.product.name}: miqdor`}
-                        className="h-10 w-12 border-x bg-transparent text-center text-sm font-semibold tabular-nums outline-none focus-visible:bg-muted/50 lg:h-8"
-                        value={l.qty}
-                        onChange={(e) => actions.setQty(l.product.id, sanitizeQty(e.target.value, l.product.unit))}
-                        onFocus={(e) => e.currentTarget.select()}
-                      />
-                      <button
-                        type="button"
-                        aria-label="Ko‘paytirish"
-                        onClick={() => step(l, 1)}
-                        className="flex size-10 items-center justify-center rounded-r-xl text-foreground outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring lg:size-8"
-                      >
-                        <Plus className="size-4" />
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
+            {lines.map((l) => (
+              <CartLineRow key={l.product.id} line={l} actions={actions} />
+            ))}
           </ul>
         )}
       </div>

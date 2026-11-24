@@ -15,6 +15,7 @@ import { api, ApiError, type Paginated } from "@/lib/api"
 import { formatDateTime, formatMoney, formatQty, UNIT_LABELS } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { CartPanel, type CartActions } from "./cart-panel"
+import { CartFullscreen } from "./cart-fullscreen"
 import type { PickedCustomer } from "./customer-picker"
 import { PaymentDialog } from "./payment-dialog"
 import { ReceiptDialog } from "./receipt-dialog"
@@ -47,6 +48,7 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
   const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT)
   const [payOpen, setPayOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [fullOpen, setFullOpen] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const keyRef = useRef<{ sig: string; key: string } | null>(null)
 
@@ -127,6 +129,7 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
       return
     }
     setSheetOpen(false)
+    setFullOpen(false)
     setPayOpen(true)
   }, [pricedLines])
 
@@ -269,6 +272,7 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
             customer={customer}
             onCustomer={setCustomer}
             onPay={openPay}
+            onExpand={() => setFullOpen(true)}
           />
         </aside>
       </div>
@@ -316,6 +320,16 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
           />
         </SheetContent>
       </Sheet>
+
+      <CartFullscreen
+        open={fullOpen}
+        onOpenChange={setFullOpen}
+        lines={pricedLines}
+        actions={actions}
+        customer={customer}
+        onCustomer={setCustomer}
+        onPay={openPay}
+      />
 
       <PaymentDialog
         open={payOpen}
