@@ -10,7 +10,9 @@ export const DOTS: Record<58 | 80, number> = { 58: 384, 80: 576 }
 
 /** Foydalanuvchi HTML’idan xavfli narsalarni olib tashlaydi (skript, hodisalar, iframe…). */
 export function sanitizeHtml(html: string) {
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html")
+  // on…= hodisalarini tahlildan oldin ham olib tashlaymiz (aks holda brauzer CSP ogohlantirishini chiqaradi)
+  const pre = html.replace(/<script[\s\S]*?<\/script\s*>/gi, "").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+  const doc = new DOMParser().parseFromString(`<body>${pre}</body>`, "text/html")
   doc.querySelectorAll("script,iframe,object,embed,link,meta,base,form,input,button,textarea,select,frame,frameset,audio,video").forEach((n) => n.remove())
   doc.querySelectorAll("*").forEach((el) => {
     for (const a of [...el.attributes]) {

@@ -104,7 +104,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
             <ul className="list-disc space-y-1 pl-5">
               <li>Skriptlar (JavaScript) ishlamaydi va olib tashlanadi — xavfsizlik uchun.</li>
               <li>Internetdagi rasm va shriftlar yuklanmaydi. Rasmlarni “Logo / rasm” bloki orqali yuklang; shriftlar — kompyuterda bor bo‘lganlari.</li>
-              <li>Rang yo‘q: hammasi qora yoki oq bo‘ladi. Kulrang ranglar “Qoralik chegarasi”ga qarab qora yoki oq chiqadi.</li>
+              <li>Rang yo‘q: hammasi qora yoki oq bo‘ladi. Matn va fonlar “Qoralik chegarasi”ga qarab qora yoki oq chiqadi; rasmlar doim nuqtali usulda chiqadi.</li>
               <li>Vaflo fiskal kassa emas. Soliq uchun fiskal chek fiskal modul (onlayn-NKM) orqali beriladi; “Fiskal ma’lumotlar” bo‘lagi faqat ularni ko‘rsatish uchun joy.</li>
             </ul>
           </section>

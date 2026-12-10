@@ -70,7 +70,7 @@ export interface ReceiptTemplate {
   lineHeight: number
   /** Chek chetlaridan bo‘shliq, px */
   padding: number
-  /** Rasmlar uchun nuqtali (dither) usul — fotosuratlar chiroyliroq chiqadi */
+  /** Butun chekni nuqtali (dither) usulda chiqarish. O‘chiq bo‘lsa ham rasmlar baribir nuqtali chiqadi. */
   dither: boolean
   /** Qora-oq chegarasi (0–255). Kattaroq — qoraroq. */
   threshold: number

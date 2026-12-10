@@ -61,6 +61,14 @@ function binarize(ctx: CanvasRenderingContext2D, width: number, height: number, 
   ctx.putImageData(img, 0, 0)
 }
 
+const HIDE_IMAGES = "<style>.rc img{visibility:hidden!important}</style>"
+const ONLY_IMAGES = "<style>.rc *{visibility:hidden!important}.rc img{visibility:visible!important}</style>"
+
+/**
+ * Matn va chiziqlar — aniq chegara bilan, rasmlar (logo, foto) — nuqtali usulda (Floyd–Steinberg):
+ * rangli yoki kulrang logo qora to‘rtburchak bo‘lib qolmaydi. Ikkalasi alohida chiziladi va birlashtiriladi.
+ * `dither: true` — butun chek nuqtali usulda.
+ */
 export async function rasterizeHtml(html: string, width: number, opts: { threshold: number; dither: boolean; bottomPad?: number }) {
   let height = 3000
   let r = await drawHtml(html, width, height)
@@ -77,7 +85,19 @@ export async function rasterizeHtml(html: string, width: number, opts: { thresho
   const octx = out.getContext("2d", { willReadFrequently: true })!
   octx.fillStyle = "#fff"
   octx.fillRect(0, 0, out.width, out.height)
-  octx.drawImage(r.canvas, 0, 0)
-  binarize(octx, out.width, out.height, opts.threshold, opts.dither)
+  if (opts.dither || !/<img[\s>]/i.test(html)) {
+    octx.drawImage(r.canvas, 0, 0)
+    binarize(octx, out.width, out.height, opts.threshold, opts.dither)
+    return out
+  }
+  const text = await drawHtml(HIDE_IMAGES + html, width, out.height)
+  binarize(text.ctx, width, out.height, opts.threshold, false)
+  const imgs = await drawHtml(ONLY_IMAGES + html, width, out.height)
+  binarize(imgs.ctx, width, out.height, 128, true)
+  // Birlashtirish: qaysi birida qora bo‘lsa — qora
+  octx.drawImage(text.canvas, 0, 0)
+  octx.globalCompositeOperation = "darken"
+  octx.drawImage(imgs.canvas, 0, 0)
+  octx.globalCompositeOperation = "source-over"
   return out
 }

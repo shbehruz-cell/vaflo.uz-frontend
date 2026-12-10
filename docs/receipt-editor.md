@@ -34,7 +34,7 @@ Shablondagi o‘lchamlar (px) 80 mm uchun yoziladi. 58 mm da shrift va bo‘shli
   * *Bloklar* — chek qismlari ro‘yxati. Sudrab yoki ⋯ menyusidan tartibini o‘zgartirish, nusxa olish, o‘chirish, 👁 yashirish.
     “Blok qo‘shish” — oddiy bloklar va tayyor bo‘laklar (fiskal ma’lumotlar, aksiya kuponi, ijtimoiy tarmoqlar, Wi‑Fi, qaytarish qoidasi, fikr bildirish).
   * *Umumiy* — do‘kon ma’lumotlari (nomi, manzil, telefon, STIR, sayt, Instagram, Telegram), shrift, o‘lcham, qator oralig‘i, chetdan bo‘shliq,
-    sana formati, qoralik chegarasi, rasmlar uchun nuqtali (dither) usul, qo‘shimcha CSS.
+    sana formati, qoralik chegarasi, butun chekni nuqtali (dither) usulda chiqarish, qo‘shimcha CSS.
   * *Kod* — to‘liq HTML/CSS shablon rejimi.
 * **O‘rtada** — chek namunasi: 80/58 mm, “Naqd / Karta / Xaridorsiz” namuna sotuvlari (shartli bloklarni tekshirish uchun), kattalashtirish.
 * **O‘ng panel** — tanlangan blok sozlamalari: mazmun, tekislash, qalin/kursiv/tagiga chizilgan, shrift o‘lchami, yuqori/pastki bo‘shliq,
@@ -212,8 +212,9 @@ Jadval misoli:
 * Internetdagi rasm va shriftlar yuklanmaydi (chek rasmga aylantirilganda tashqi resurslarga murojaat qilinmaydi).
   Rasmlarni “Logo / rasm” bloki orqali yuklang; HTML ichida faqat `data:` URL rasmlar ishlaydi.
   Shriftlar — kassa kompyuterida o‘rnatilganlari (Arial, Tahoma, Verdana, Segoe UI, Courier New, Consolas…).
-* Rang yo‘q: hamma narsa qora yoki oq. Kulrang “Qoralik chegarasi”ga qarab qora yoki oq bo‘ladi.
-  Fotosuratlar uchun *Rasmlar uchun nuqtali usul*ni yoqing.
+* Rang yo‘q: hamma narsa qora yoki oq. Matn, chiziq va fonlar “Qoralik chegarasi”ga qarab qora yoki oq bo‘ladi.
+  Rasmlar (`<img>`, logo) esa doim nuqtali (dither) usulda chiqadi — rangli logo ham qora to‘rtburchak bo‘lib qolmaydi.
+  Kulrang fon yoki ramkalarni ham nuqtali qilish uchun *Butun chek nuqtali usulda*ni yoqing.
 * Chek balandligi 30 000 nuqtagacha (taxminan 3,7 m).
 
 ---

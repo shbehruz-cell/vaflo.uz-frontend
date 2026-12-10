@@ -397,8 +397,8 @@ export function ReceiptEditor({ initial }: { initial: ReceiptTemplate }) {
               <Section title="Chop etish sifati">
                 <NumberField label="Qoralik chegarasi" suffix="0–255" value={tpl.threshold} min={40} max={240} onChange={(v) => patch({ threshold: v ?? 160 })} />
                 <SwitchField
-                  label="Rasmlar uchun nuqtali usul"
-                  description="Fotosurat va gradientli logolar yaxshiroq chiqadi, matn biroz xiralashadi."
+                  label="Butun chek nuqtali usulda"
+                  description="Rasmlar (logo, foto) har doim nuqtali chiqadi. Buni faqat fon va ramkalar kulrang bo‘lsa yoqing."
                   checked={tpl.dither}
                   onChange={(dither) => patch({ dither })}
                 />

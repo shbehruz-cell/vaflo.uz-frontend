@@ -1,5 +1,5 @@
 <#
-  Vaflo Print — kassa kompyuteri uchun chek chop etish yordamchisi (Windows 7/10/11, PowerShell 5+).
+  Vaflo Print - kassa kompyuteri uchun chek chop etish yordamchisi (Windows 7/10/11, PowerShell 5+).
 
   Faqat shu kompyuterda (127.0.0.1:17841) tinglaydi. Vaflo sayti chekni ESC/POS baytlari ko'rinishida
   yuboradi, yordamchi ularni Windows printeriga (masalan Xprinter XP-58 / XP-80, drayver v7.77) RAW
