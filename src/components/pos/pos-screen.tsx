@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronUp, Clock, Search, Store, User } from "lucide-react"
+import { ChevronUp, Clock, Printer, Search, Store, User } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,7 @@ import { CartPanel, type CartActions } from "./cart-panel"
 import { CartFullscreen } from "./cart-fullscreen"
 import type { PickedCustomer } from "./customer-picker"
 import { PaymentDialog } from "./payment-dialog"
+import { PrinterSettingsDialog } from "./printer-settings-dialog"
 import { ReceiptDialog } from "./receipt-dialog"
 import {
   applyCartDiscount,
@@ -50,6 +51,7 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [fullOpen, setFullOpen] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const [printerOpen, setPrinterOpen] = useState(false)
   const keyRef = useRef<{ sig: string; key: string } | null>(null)
 
   const registers = useRegisters()
@@ -186,7 +188,14 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
         <span className="flex items-center gap-1.5 text-muted-foreground">
           <User className="size-4" /> {shift.cashierName ?? "Kassir"}
         </span>
-        <Link href="/shifts" className="ml-auto flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
+        <button
+          type="button"
+          onClick={() => setPrinterOpen(true)}
+          className="ml-auto flex min-h-10 items-center gap-1.5 text-foreground underline-offset-4 hover:underline"
+        >
+          <Printer className="size-4" /> Printer
+        </button>
+        <Link href="/shifts" className="flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
           Smena sahifasi
         </Link>
       </div>
@@ -349,6 +358,7 @@ export function PosScreen({ shift }: { shift: ShiftDetail }) {
         }}
       />
       <ReceiptDialog receipt={receipt} onNewSale={newSale} />
+      <PrinterSettingsDialog open={printerOpen} onOpenChange={setPrinterOpen} />
     </div>
   )
 }

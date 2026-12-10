@@ -4,6 +4,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Receipt,
+  ReceiptText,
   ScanBarcode,
   Settings,
   ShieldCheck,
@@ -58,6 +59,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/owner/users", label: "Xodimlar va rollar", icon: Users, permissions: ["users.manage", "roles.manage"] },
       { href: "/audit", label: "Audit jurnali", icon: ShieldCheck, permissions: ["audit.read"] },
+      { href: "/receipt-editor", label: "Chek muharriri", icon: ReceiptText, permissions: [], ownerOnly: true },
       { href: "/owner/settings", label: "Sozlamalar", icon: Settings, permissions: ["registers.manage"] },
     ],
   },
