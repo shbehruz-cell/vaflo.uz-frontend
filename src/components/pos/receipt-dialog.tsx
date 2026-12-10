@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
 import { Printer, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { printReceipt } from "@/lib/printer/print"
 import { getPrinterSettings, usePrinterSettings } from "@/lib/printer/settings"
+import { useReceiptTemplate } from "@/lib/receipt/use-template"
+import { DEFAULT_TEMPLATE } from "@/lib/receipt/template"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { formatDateTime, formatMoney, formatQty, PAYMENT_LABELS } from "@/lib/format"
@@ -83,17 +84,18 @@ export function ReceiptBody({ r, className }: { r: Receipt; className?: string }
 
 export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null; onNewSale: () => void }) {
   const settings = usePrinterSettings()
+  const template = useReceiptTemplate()
   const [printing, setPrinting] = useState(false)
   const autoPrinted = useRef<string | null>(null)
 
   const print = async (r: Receipt) => {
     setPrinting(true)
     try {
-      await printReceipt(r, getPrinterSettings())
+      await printReceipt(r, getPrinterSettings(), template.data ?? DEFAULT_TEMPLATE)
     } catch (e) {
-      // Yordamchi ishlamasa — brauzer oynasi orqali
-      toast.error(`Printerga yuborib bo‘lmadi: ${e instanceof Error ? e.message : "xato"}. Brauzer orqali chop eting.`)
-      window.print()
+      toast.error(`Printerga yuborib bo‘lmadi: ${e instanceof Error ? e.message : "xato"}`, {
+        description: "Vaflo Print ishlayotganini tekshiring yoki kassadagi Printer sozlamasida brauzer usulini tanlang.",
+      })
     } finally {
       setPrinting(false)
     }
@@ -101,12 +103,13 @@ export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null;
 
   // Sotuv yakunlanishi bilan avtomatik chop etish (har chek uchun bir marta)
   useEffect(() => {
-    if (!receipt || !settings.autoPrint || autoPrinted.current === receipt.id) return
+    // Shablon yuklanishini kutamiz (xato bo‘lsa — standart shablon)
+    if (!receipt || !settings.autoPrint || template.isPending || autoPrinted.current === receipt.id) return
     autoPrinted.current = receipt.id
-    // Brauzer rejimida dialog chizilib bo‘lishini kutamiz
     const t = setTimeout(() => void print(receipt), settings.mode === "browser" ? 300 : 0)
     return () => clearTimeout(t)
-  }, [receipt, settings.autoPrint, settings.mode])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- print har renderda yangi; chek bir marta chiqadi
+  }, [receipt, settings.autoPrint, settings.mode, template.isPending])
 
   return (
     <Dialog open={!!receipt} onOpenChange={(o) => !o && onNewSale()}>
@@ -125,17 +128,6 @@ export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null;
           </Button>
         </div>
       </DialogContent>
-      {receipt &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <>
-            <style>{`@page { size: ${settings.paperWidth}mm auto; margin: 0; } @media print { html, body { width: ${settings.paperWidth}mm; margin: 0 !important; padding: 0 !important; } body > *:not(#receipt-print-root) { display: none !important; } #receipt-print-root { display: block !important; } }`}</style>
-            <div id="receipt-print-root" className="hidden bg-white px-[2mm] py-[3mm] text-black print:block">
-              <ReceiptBody r={receipt} className="w-full" />
-            </div>
-          </>,
-          document.body,
-        )}
     </Dialog>
   )
 }

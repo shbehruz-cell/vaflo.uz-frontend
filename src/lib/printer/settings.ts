@@ -21,10 +21,6 @@ export interface PrinterSettings {
   cut: boolean
   /** Naqd to‘lovda pul qutisini ochish (printerga ulangan bo‘lsa) */
   openDrawer: boolean
-  /** Chek tepasidagi qo‘shimcha qatorlar (manzil, telefon) */
-  headerText: string
-  /** Chek pastidagi matn */
-  footerText: string
 }
 
 export const DEFAULT_PRINTER_SETTINGS: PrinterSettings = {
@@ -35,8 +31,6 @@ export const DEFAULT_PRINTER_SETTINGS: PrinterSettings = {
   copies: 1,
   cut: true,
   openDrawer: false,
-  headerText: "",
-  footerText: "Xaridingiz uchun rahmat!",
 }
 
 const KEY = "vaflo.printer.v1"

@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { CircleCheck, CircleAlert, Download, Printer, RefreshCw } from "lucide-react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { CircleCheck, CircleAlert, Download, Printer, ReceiptText, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,12 +11,14 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect } from "@/components/reports/native-select"
 import { withBase } from "@/lib/base-path"
 import { agentStatus, type AgentStatus } from "@/lib/printer/agent"
 import { printReceipt, SAMPLE_RECEIPT } from "@/lib/printer/print"
-import { renderReceipt } from "@/lib/printer/render-receipt"
+import { renderReceiptCanvas } from "@/lib/receipt/render"
+import { DEFAULT_TEMPLATE } from "@/lib/receipt/template"
+import { useReceiptTemplate } from "@/lib/receipt/use-template"
+import { useAuth } from "@/lib/auth"
 import { savePrinterSettings, usePrinterSettings, type PaperWidth } from "@/lib/printer/settings"
 
 /** Kassa kompyuteri uchun o‘rnatuvchi (.cmd): yordamchini yuklab oladi va Windows ishga tushganda yoqiladi. */
@@ -78,15 +81,25 @@ export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; o
     if (pick) savePrinterSettings({ printerName: pick, paperWidth: /58/.test(pick) ? 58 : s.paperWidth })
   }, [agent, s.printerName, s.paperWidth])
 
-  const preview = useMemo(() => {
-    if (!open || typeof document === "undefined") return null
-    return renderReceipt(SAMPLE_RECEIPT, s).toDataURL()
-  }, [open, s])
+  const template = useReceiptTemplate()
+  const tpl = template.data ?? DEFAULT_TEMPLATE
+  const { isOwner } = useAuth()
+  const [preview, setPreview] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    renderReceiptCanvas(SAMPLE_RECEIPT, tpl, s.paperWidth)
+      .then((c) => alive && setPreview(c.toDataURL()))
+      .catch(() => alive && setPreview(null))
+    return () => {
+      alive = false
+    }
+  }, [open, tpl, s.paperWidth])
 
   const test = async () => {
     setTesting(true)
     try {
-      await printReceipt({ ...SAMPLE_RECEIPT, createdAt: new Date().toISOString() }, s)
+      await printReceipt({ ...SAMPLE_RECEIPT, createdAt: new Date().toISOString() }, s, tpl)
       if (s.mode === "agent") toast.success("Sinov cheki yuborildi")
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Chop etib bo‘lmadi")
@@ -216,20 +229,14 @@ export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; o
               </>
             )}
 
-            <Field>
-              <FieldLabel htmlFor="pr-header">Chek tepasidagi matn</FieldLabel>
-              <Textarea
-                id="pr-header"
-                rows={2}
-                placeholder={"Manzil\nTelefon"}
-                value={s.headerText}
-                onChange={(e) => savePrinterSettings({ headerText: e.target.value })}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="pr-footer">Chek pastidagi matn</FieldLabel>
-              <Textarea id="pr-footer" rows={2} value={s.footerText} onChange={(e) => savePrinterSettings({ footerText: e.target.value })} />
-            </Field>
+            <p className="text-sm text-muted-foreground">
+              Chek ko‘rinishi (logo, matnlar, QR-kod) chek muharririda sozlanadi.{" "}
+              {isOwner && (
+                <Link href="/receipt-editor" className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
+                  <ReceiptText className="size-4" /> Chek muharririni ochish
+                </Link>
+              )}
+            </p>
           </FieldGroup>
 
           <div className="flex flex-col items-center gap-2">
@@ -239,7 +246,7 @@ export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; o
               <img
                 src={preview}
                 alt="Chek namunasi"
-                className="w-[220px] border bg-white shadow-sm"
+                className="w-[220px] rounded-sm border"
                 style={{ imageRendering: "pixelated" }}
               />
             )}
