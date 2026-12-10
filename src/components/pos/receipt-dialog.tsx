@@ -1,7 +1,12 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Printer, ShoppingCart } from "lucide-react"
+import { toast } from "sonner"
+import { Spinner } from "@/components/ui/spinner"
+import { printReceipt } from "@/lib/printer/print"
+import { getPrinterSettings, usePrinterSettings } from "@/lib/printer/settings"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { formatDateTime, formatMoney, formatQty, PAYMENT_LABELS } from "@/lib/format"
@@ -77,6 +82,32 @@ export function ReceiptBody({ r, className }: { r: Receipt; className?: string }
 }
 
 export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null; onNewSale: () => void }) {
+  const settings = usePrinterSettings()
+  const [printing, setPrinting] = useState(false)
+  const autoPrinted = useRef<string | null>(null)
+
+  const print = async (r: Receipt) => {
+    setPrinting(true)
+    try {
+      await printReceipt(r, getPrinterSettings())
+    } catch (e) {
+      // Yordamchi ishlamasa — brauzer oynasi orqali
+      toast.error(`Printerga yuborib bo‘lmadi: ${e instanceof Error ? e.message : "xato"}. Brauzer orqali chop eting.`)
+      window.print()
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  // Sotuv yakunlanishi bilan avtomatik chop etish (har chek uchun bir marta)
+  useEffect(() => {
+    if (!receipt || !settings.autoPrint || autoPrinted.current === receipt.id) return
+    autoPrinted.current = receipt.id
+    // Brauzer rejimida dialog chizilib bo‘lishini kutamiz
+    const t = setTimeout(() => void print(receipt), settings.mode === "browser" ? 300 : 0)
+    return () => clearTimeout(t)
+  }, [receipt, settings.autoPrint, settings.mode])
+
   return (
     <Dialog open={!!receipt} onOpenChange={(o) => !o && onNewSale()}>
       <DialogContent className="overflow-y-auto sm:max-w-sm print:hidden">
@@ -86,8 +117,8 @@ export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null;
         </DialogHeader>
         {receipt && <ReceiptBody r={receipt} className="receipt px-4 pt-4" />}
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" className="h-10" onClick={() => window.print()}>
-            <Printer /> Chop etish
+          <Button variant="outline" className="h-10" disabled={printing} onClick={() => receipt && void print(receipt)}>
+            {printing ? <Spinner /> : <Printer />} Chop etish
           </Button>
           <Button className="h-10" autoFocus onClick={onNewSale}>
             <ShoppingCart /> Yangi sotuv
@@ -98,9 +129,9 @@ export function ReceiptDialog({ receipt, onNewSale }: { receipt: Receipt | null;
         typeof document !== "undefined" &&
         createPortal(
           <>
-            <style>{`@media print { body > *:not(#receipt-print-root) { display: none !important; } #receipt-print-root { display: block !important; } }`}</style>
-            <div id="receipt-print-root" className="hidden bg-white p-4 text-black print:block">
-              <ReceiptBody r={receipt} className="mx-auto max-w-[80mm]" />
+            <style>{`@page { size: ${settings.paperWidth}mm auto; margin: 0; } @media print { html, body { width: ${settings.paperWidth}mm; margin: 0 !important; padding: 0 !important; } body > *:not(#receipt-print-root) { display: none !important; } #receipt-print-root { display: block !important; } }`}</style>
+            <div id="receipt-print-root" className="hidden bg-white px-[2mm] py-[3mm] text-black print:block">
+              <ReceiptBody r={receipt} className="w-full" />
             </div>
           </>,
           document.body,

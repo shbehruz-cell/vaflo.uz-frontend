@@ -30,7 +30,8 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'" + (isDev ? " ws: wss:" : ""),
+    // Vaflo Print — kassa kompyuteridagi chek printeri yordamchisi (faqat lokal)
+    "connect-src 'self' http://127.0.0.1:17841" + (isDev ? " ws: wss:" : ""),
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
